@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Mini Fullstack Test</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        background-color: #f5f5f5;
+        margin: 40px;
+        color: #333;
+      }
+
+      h1 {
+        text-align: center;
+        color: #2c3e50;
+      }
+      h2 {
+        text-align: center;
+        color: #2c3e50;
+      }
+
+      table {
+        width: 80%;
+        margin: 20px auto;
+        border-collapse: collapse;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        background-color: #fff;
+      }
+
+      th,
+      td {
+        padding: 12px 15px;
+        text-align: center;
+      }
+
+      th {
+        background-color: #3498db;
+        color: white;
+      }
+
+      tr:nth-child(even) {
+        background-color: #f2f2f2;
+      }
+
+      tr:hover {
+        background-color: #d1e7fd;
+      }
+
+      button.delete-btn {
+        background-color: #e74c3c;
+        color: white;
+        border: none;
+        padding: 6px 12px;
+        border-radius: 4px;
+        cursor: pointer;
+        transition: 0.2s;
+      }
+
+      button.delete-btn:hover {
+        background-color: #c0392b;
+      }
+
+      form {
+        width: 80%;
+        margin: 20px auto;
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+      }
+
+      form input {
+        padding: 8px 10px;
+        border-radius: 4px;
+        border: 1px solid #ccc;
+        flex: 1;
+      }
+
+      form button {
+        padding: 8px 15px;
+        border-radius: 4px;
+        border: none;
+        background-color: #2ecc71;
+        color: white;
+        cursor: pointer;
+        transition: 0.2s;
+      }
+
+      form button:hover {
+        background-color: #27ae60;
+      }
+
+      #msg {
+        width: 80%;
+        margin: 10px auto;
+        text-align: center;
+        color: #e74c3c;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Kullanıcılar</h1>
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>İsim</th>
+          <th>Yaş</th>
+          <th>İşlem</th>
+        </tr>
+      </thead>
+      <tbody id="table-body"></tbody>
+    </table>
+
+    <form id="addForm">
+      <input id="name" placeholder="İsim" required />
+      <input id="age" placeholder="Yaş" required type="number" />
+      <button type="submit">Ekle</button>
+    </form>
+
+    <h2>Çoklu Kullanıcı Ekle (JSON array)</h2>
+    <form id="bulkForm">
+      <textarea
+        id="bulkInput"
+        rows="6"
+        cols="40"
+        placeholder='[{"name":"Ali","age":25},{"name":"Ayşe","age":30}]'
+      ></textarea>
+      <br />
+      <button type="submit">Toplu Ekle</button>
+    </form>
+
+    <div id="msg"></div>
+
+    <script>
+      const tbody = document.getElementById("table-body");
+      const msg = document.getElementById("msg");
+
+      async function loadUsers() {
+        try {
+          const res = await fetch("/api/users");
+          const data = await res.json();
+          tbody.innerHTML = "";
+
+          data.forEach((u) => {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+              <td>${u.id}</td>
+              <td>${u.name}</td>
+              <td>${u.age}</td>
+              <td><button class="delete-btn">Sil</button></td>
+            `;
+            tbody.appendChild(tr);
+
+            tr.querySelector(".delete-btn").addEventListener(
+              "click",
+              async () => {
+                const response = await fetch(`/api/users/${u.id}`, {
+                  method: "DELETE",
+                });
+                if (response.ok) {
+                  loadUsers();
+                } else {
+                  const err = await response
+                    .json()
+                    .catch(() => ({ error: "Sunucu hatası" }));
+                  msg.textContent = "Hata: " + (err.error || "Bilinmeyen hata");
+                }
+              }
+            );
+          });
+        } catch (err) {
+          msg.textContent = "Veri yüklenemedi: " + err.message;
+        }
+      }
+
+      document
+        .getElementById("addForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const name = document.getElementById("name").value;
+          const age = document.getElementById("age").value;
+          const res = await fetch("/api/users", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify([{ name, age }]),
+          });
+          if (res.ok) {
+            document.getElementById("name").value = "";
+            document.getElementById("age").value = "";
+            loadUsers();
+          } else {
+            msg.textContent = "Kullanıcı eklenemedi";
+          }
+        });
+
+      window.addEventListener("DOMContentLoaded", loadUsers);
+      // Çoklu kullanıcı ekleme
+      document
+        .getElementById("bulkForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          try {
+            const raw = document.getElementById("bulkInput").value;
+            const usersArray = JSON.parse(raw); // textarea içindeki metni array'e çeviriyoruz
+
+            const res = await fetch("/api/users", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(usersArray),
+            });
+
+            if (res.ok) {
+              document.getElementById("bulkInput").value = ""; // textarea temizle
+              loadUsers(); // tabloyu güncelle
+            } else {
+              const err = await res.json().catch(() => ({}));
+              msg.textContent =
+                "Toplu ekleme hatası: " + (err.error || "Bilinmeyen hata");
+            }
+          } catch (err) {
+            msg.textContent = "Geçersiz JSON formatı!";
+          }
+        });
+    </script>
+  </body>
+</html>

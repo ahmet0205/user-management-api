@@ -1,0 +1,47 @@
+[
+  {
+    "id": 1,
+    "name": "ahmet",
+    "age": 37
+  },
+  {
+    "id": 2,
+    "name": "Ali ",
+    "age": 25
+  },
+  {
+    "id": 3,
+    "name": "Eren",
+    "age": 24
+  },
+  {
+    "id": 4,
+    "name": "burak",
+    "age": 30
+  },
+  {
+    "id": 5,
+    "name": "Ata",
+    "age": 27
+  },
+  {
+    "id": 6,
+    "name": "Efe",
+    "age": 27
+  },
+  {
+    "id": 7,
+    "name": "Umut",
+    "age": 21
+  },
+  {
+    "id": 8,
+    "name": "yiğit",
+    "age": 23
+  },
+  {
+    "id": 9,
+    "name": "zehra",
+    "age": 22
+  }
+]
